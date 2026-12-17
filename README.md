@@ -18,35 +18,52 @@ The app was first built with Fragments and XML layouts, then moved to Jetpack Co
 
 ## How state works
 
-Each screen has one ViewModel that exposes a single immutable view state as a `StateFlow`. The screen collects it with `collectAsStateWithLifecycle()` and draws one of three cases: loading (no data yet), content, or an error message.
+Each screen has one ViewModel that exposes a single immutable view state as a `StateFlow`. The screen collects it with `collectAsStateWithLifecycle()` and draws one of three cases: loading (no data yet), content, or an error message when the ViewModel has marked the request as failed.
 
 The agent filter shows the pattern end to end:
 
 1. The screen renders one chip per role. Tapping a chip calls `onRoleSelected(role)`.
 2. [`AgentViewModel`](app/src/main/java/fingerfire/com/valoguide/features/agents/ui/AgentViewModel.kt) stores the role in the state. Tap the selected role again to clear the filter.
-3. [`AgentViewState`](app/src/main/java/fingerfire/com/valoguide/features/agents/ui/viewstate/AgentViewState.kt) keeps the full list and the selected role, and derives `filteredAgents` from them. The list is never copied or mutated, so clearing the filter needs no new request.
+3. [`AgentViewState`](app/src/main/java/fingerfire/com/valoguide/features/agents/ui/viewstate/AgentViewState.kt) keeps the full list and the selected role, and derives `filteredAgents` from them. The original list remains unchanged. The visible agents are derived from the selected role, so clearing the filter requires no additional network request.
 
-The weapons screen follows the same idea for its search field ([`WeaponViewModel`](app/src/main/java/fingerfire/com/valoguide/features/weapons/ui/WeaponViewModel.kt), [`WeaponViewState`](app/src/main/java/fingerfire/com/valoguide/features/weapons/ui/viewstate/WeaponViewState.kt)).
+The weapons screen follows the same idea for its search field: the full list stays in the state, and `filteredWeapons` is derived from the search text, so typing or clearing the search does not trigger a network request ([`WeaponViewModel`](app/src/main/java/fingerfire/com/valoguide/features/weapons/ui/WeaponViewModel.kt), [`WeaponViewState`](app/src/main/java/fingerfire/com/valoguide/features/weapons/ui/viewstate/WeaponViewState.kt)).
 
 ## Architecture
 
 A single `:app` module organised by feature. Each feature has a data layer (repository and API responses), a Koin module and its ViewModels. There is no separate domain layer: the ViewModels call the repositories directly.
 
+The source code is in [`app/src/main/java/fingerfire/com/valoguide`](app/src/main/java/fingerfire/com/valoguide):
+
 ```
-app/src/main/java/fingerfire/com/valoguide/
-├── api/            ValorantApi: the Retrofit service for valorant-api.com
-├── network/        Retrofit and OkHttp setup
-├── di/             app-wide Koin modules
-├── extensions/     language selection and older View helpers
+valoguide/
+├── api/
+├── network/
+├── di/
+├── extensions/
 ├── features/
-│   ├── agents/     data/ (repository, responses) · di/ · ui/ (ViewModels, view states)
-│   ├── maps/       same structure
-│   └── weapons/    same structure
+│   ├── agents/
+│   │   ├── data/
+│   │   ├── di/
+│   │   └── ui/
+│   ├── maps/
+│   └── weapons/
 └── ui/
-    ├── screens/    agents, maps and weapons: list and detail screens
-    ├── components/ shared composables (loading, error, titles)
-    └── theme/      Material 3 colours, typography and theme
+    ├── screens/
+    ├── components/
+    └── theme/
 ```
+
+- `api/`: `ValorantApi`, the Retrofit service for valorant-api.com.
+- `network/`: Retrofit and OkHttp setup.
+- `di/`: app-wide Koin modules.
+- `extensions/`: language selection, plus older View helpers.
+- `features/`: one package per feature (agents, maps, weapons), each with the same three parts:
+  - `data/`: the repository and the API response models;
+  - `di/`: the feature's Koin module;
+  - `ui/`: the ViewModels and their view states.
+- `ui/screens/`: the list and detail composables for each feature.
+- `ui/components/`: shared composables, such as loading, error and titles.
+- `ui/theme/`: Material 3 colours, typography and theme.
 
 The request path for a screen is: composable → ViewModel ([`viewModelScope`](app/src/main/java/fingerfire/com/valoguide/features/agents/ui/AgentViewModel.kt)) → repository ([`AgentsRepository`](app/src/main/java/fingerfire/com/valoguide/features/agents/data/repository/AgentsRepository.kt)) → [`ValorantApi`](app/src/main/java/fingerfire/com/valoguide/api/ValorantApi.kt). The repository adds the request language, which [`getAppLanguage()`](app/src/main/java/fingerfire/com/valoguide/extensions/LanguageLocaleExtensions.kt) maps from the device locale to one the API supports. Koin wires the graph in [`ValorantApplication`](app/src/main/java/fingerfire/com/valoguide/ValorantApplication.kt).
 
