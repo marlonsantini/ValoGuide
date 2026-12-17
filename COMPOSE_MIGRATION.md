@@ -1,110 +1,33 @@
-# 🚀 Migração para Jetpack Compose - ValoGuide
+# Compose migration notes
 
-## ✅ Migração Concluída
+The UI moved from Views to Jetpack Compose in August 2026. Two commits did the work:
 
-O projeto ValoGuide foi completamente migrado de Views tradicionais para **Jetpack Compose**! 
+- [`72c69b3`](https://github.com/marlonsantini/ValoGuide/commit/72c69b3275f9f95045cef414e8267210203cd8b1) targets Android 16 (API 36) and enables Compose in the build.
+- [`e2cc9ef`](https://github.com/marlonsantini/ValoGuide/commit/e2cc9ef98581e691d807950aa2a651a2a6bc2e41) migrates the screens.
 
-### 🔄 O que foi migrado:
+## What changed
 
-#### 1. **Configurações do Projeto**
-- ✅ Adicionado suporte ao Compose no `build.gradle`
-- ✅ Configurado Compose BOM para gerenciamento de versões
-- ✅ Adicionadas dependências do Compose Navigation
-- ✅ Configurado Koin para Compose
+- `MainActivity` is now a `ComponentActivity` that hosts a Navigation Compose graph with a bottom `NavigationBar` for agents, maps and weapons. Each of the three has a list route and a detail route.
+- Six Fragments and six RecyclerView adapters were removed and replaced by six screens in [`ui/screens`](app/src/main/java/fingerfire/com/valoguide/ui/screens).
+- The ViewModels moved from `LiveData` to `StateFlow`. Screens collect state with `collectAsStateWithLifecycle()` and get their ViewModel from Koin with `koinViewModel()`.
+- The agents screen gained role filter chips, and the weapons screen a search field. Both filters are derived in the view state instead of being stored as separate lists.
+- A Material 3 theme was added in [`ui/theme`](app/src/main/java/fingerfire/com/valoguide/ui/theme).
 
-#### 2. **Arquitetura**
-- ✅ Migrado de `LiveData` para `StateFlow` nos ViewModels
-- ✅ Atualizado para usar `collectAsStateWithLifecycle()`
-- ✅ Mantida arquitetura MVVM com Compose
+## What did not change
 
-#### 3. **UI Components**
-- ✅ **MainActivity**: Migrada para `ComponentActivity` com Compose
-- ✅ **Navegação**: Migrada para Compose Navigation
-- ✅ **Bottom Navigation**: Implementada com `NavigationBar`
-- ✅ **Tema**: Criado tema personalizado com Material3
+- The repositories, the Retrofit service (`ValorantApi`) and the response models.
+- Koin as the dependency injection framework, with one module per feature.
+- The 16 string resource languages.
 
-#### 4. **Telas Migradas**
-- ✅ **AgentsScreen**: Lista de agentes com cards modernos
-- ✅ **MapsScreen**: Lista de mapas com visual aprimorado  
-- ✅ **WeaponsScreen**: Lista de armas com layout otimizado
+## Left over from the Views stage
 
-#### 5. **Recursos Visuais**
-- ✅ **Tema ValoGuide**: Cores personalizadas do Valorant
-- ✅ **Material3**: Design system moderno
-- ✅ **Coil**: Carregamento de imagens otimizado
-- ✅ **Gradientes**: Efeitos visuais aprimorados
+These are still in the repository but are no longer referenced by the Compose code. Removing them is a separate, code-level change.
 
-### 🎨 Melhorias Visuais
+- XML layouts in `res/layout` (14 files), navigation graphs in `res/navigation`, and the bottom menu in `res/menu`.
+- The Safe Args Gradle plugin and these dependencies: `navigation-fragment-ktx`, `navigation-ui-ktx`, `lifecycle-livedata-ktx`, `constraintlayout`, `legacy-support-v4` and `circleindicator`.
+- View helpers in `extensions/`: `initAdMob`, `showDialogValorant`, `isInternetAvailable` and `createGradientDrawable`.
 
-#### Antes (Views Tradicionais):
-- Layouts XML complexos
-- RecyclerView com adapters
-- ViewBinding manual
-- Navegação com Fragments
+## Not done yet
 
-#### Depois (Jetpack Compose):
-- UI declarativa e reativa
-- LazyColumn com performance otimizada
-- Estado reativo com StateFlow
-- Navegação fluida e moderna
-
-### 📱 Funcionalidades Mantidas
-
-- ✅ **API Integration**: Mantida integração com Valorant API
-- ✅ **Multi-idioma**: Suporte a 16 idiomas preservado
-- ✅ **Firebase**: Analytics e Crashlytics funcionando
-- ✅ **AdMob**: Monetização mantida
-- ✅ **Koin**: Injeção de dependência preservada
-
-### 🛠️ Tecnologias Utilizadas
-
-```kotlin
-// Compose BOM
-implementation platform('androidx.compose:compose-bom:2023.10.01')
-
-// Core Compose
-implementation 'androidx.compose.ui:ui'
-implementation 'androidx.compose.material3:material3'
-implementation 'androidx.activity:activity-compose'
-
-// Navigation
-implementation 'androidx.navigation:navigation-compose'
-
-// Lifecycle
-implementation 'androidx.lifecycle:lifecycle-viewmodel-compose'
-implementation 'androidx.lifecycle:lifecycle-runtime-compose'
-
-// Koin
-implementation 'io.insert-koin:koin-androidx-compose'
-
-// Coil
-implementation 'io.coil-kt:coil-compose'
-```
-
-### 🚀 Benefícios da Migração
-
-1. **Performance**: UI mais fluida e responsiva
-2. **Desenvolvimento**: Código mais limpo e declarativo
-3. **Manutenção**: Menos boilerplate, mais produtividade
-4. **Modernidade**: Alinhado com as melhores práticas do Android
-5. **Flexibilidade**: Componentes reutilizáveis e modulares
-
-### 📋 Próximos Passos Sugeridos
-
-1. **Testes**: Implementar testes de UI com Compose Testing
-2. **Animações**: Adicionar transições e animações
-3. **Acessibilidade**: Melhorar suporte a acessibilidade
-4. **Performance**: Otimizar carregamento de imagens
-5. **Offline**: Implementar cache local com Room
-
-### 🎯 Como Executar
-
-1. **Sync Project**: Sincronize o projeto no Android Studio
-2. **Clean & Rebuild**: Limpe e reconstrua o projeto
-3. **Run**: Execute o app normalmente
-
-O projeto está pronto para uso com Jetpack Compose! 🎉
-
----
-
-**Desenvolvido com ❤️ usando Jetpack Compose**
+- There are no ViewModel, repository or Compose UI tests. The project has only the template tests.
+- The Compose BOM (2023.10.01) and Kotlin (1.9.22) are older than the AndroidX libraries the app already uses.
