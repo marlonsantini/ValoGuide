@@ -8,13 +8,11 @@ An unofficial Valorant guide for Android. Browse agents and their abilities, map
 
 The app was first built with Fragments and XML layouts, then moved to Jetpack Compose in August 2026. The [migration commit](https://github.com/marlonsantini/ValoGuide/commit/e2cc9ef98581e691d807950aa2a651a2a6bc2e41) replaced every Fragment and RecyclerView adapter with composables, and switched the ViewModels from `LiveData` to `StateFlow`. The repositories and the Retrofit service were not touched.
 
-| | Before (2023–2024) | After (2026) |
-| --- | --- | --- |
-| Screens | Fragments with XML layouts and ViewBinding | Composables in [`ui/screens`](app/src/main/java/fingerfire/com/valoguide/ui/screens) |
-| Lists | RecyclerView adapters | `HorizontalPager`, `LazyColumn`, `LazyRow` |
-| Navigation | Navigation component with XML graphs | Navigation Compose with a bottom `NavigationBar` ([`MainActivity.kt`](app/src/main/java/fingerfire/com/valoguide/MainActivity.kt)) |
-| State | `LiveData` | `StateFlow`, collected with `collectAsStateWithLifecycle()` |
-| Kept | MVVM, Koin, repositories, Retrofit and Moshi | |
+- **Screens:** Fragments with XML layouts and ViewBinding → composables in [`ui/screens`](app/src/main/java/fingerfire/com/valoguide/ui/screens).
+- **Lists:** RecyclerView adapters → `HorizontalPager`, `LazyColumn` and `LazyRow`.
+- **Navigation:** Navigation component with XML graphs → Navigation Compose with a bottom `NavigationBar` ([`MainActivity.kt`](app/src/main/java/fingerfire/com/valoguide/MainActivity.kt)).
+- **State:** `LiveData` → `StateFlow`, collected with `collectAsStateWithLifecycle()`.
+- **Kept:** MVVM, Koin, the repositories, Retrofit and Moshi.
 
 [COMPOSE_MIGRATION.md](COMPOSE_MIGRATION.md) lists what changed and what is left over from the Views stage.
 
