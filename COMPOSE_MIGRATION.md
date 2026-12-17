@@ -10,7 +10,7 @@ The UI moved from Views to Jetpack Compose in August 2026. Two commits did the w
 - `MainActivity` is now a `ComponentActivity` that hosts a Navigation Compose graph with a bottom `NavigationBar` for agents, maps and weapons. Each of the three has a list route and a detail route.
 - Six Fragments and six RecyclerView adapters were removed and replaced by six screens in [`ui/screens`](app/src/main/java/fingerfire/com/valoguide/ui/screens).
 - The ViewModels moved from `LiveData` to `StateFlow`. Screens collect state with `collectAsStateWithLifecycle()` and get their ViewModel from Koin with `koinViewModel()`.
-- The agents screen gained role filter chips, and the weapons screen a search field. Both filters are derived in the view state instead of being stored as separate lists.
+- The role chips on the agents screen and the search field on the weapons screen already existed, but the filtering lived inside the RecyclerView adapters. It now lives in the view state (`filteredAgents` and `filteredWeapons`), derived from the full list, and the selected role or search text is part of the state.
 - A Material 3 theme was added in [`ui/theme`](app/src/main/java/fingerfire/com/valoguide/ui/theme).
 
 ## What did not change
