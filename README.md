@@ -1,108 +1,96 @@
-<h1 align="center"> Valorant Guide </h1>
+# ValoGuide
 
-<p align="center">
-  <a href="https://opensource.org/licenses/Apache-2.0"><img alt="License" src="https://img.shields.io/badge/License-Apache%202.0-blue.svg"/></a>
-  <a href="https://android-arsenal.com/api?level=26"><img alt="API" src="https://img.shields.io/badge/API-26%2B-brightgreen.svg?style=flat"/></a>
-  <a href="https://kotlinlang.org"><img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-1.8.xx-blue"/></a>
-  <img alt="MVVM" src="https://img.shields.io/badge/MVVM-Architecture-orange"/>
-  <a href="https://developer.android.com/kotlin/coroutines"><img alt="Coroutines" src="https://img.shields.io/badge/Coroutines-Asynchronous-red"/></a>
-</p>
+An unofficial Valorant guide for Android. Browse agents and their abilities, maps and weapons. The interface is available in 16 languages, and the data comes from the community API [valorant-api.com](https://valorant-api.com).
 
-<p align="center">
-  <img src="https://github.com/marlonsantini/Valorant/blob/master/screenshots/agentScreen.png" width="300"><br>
-</p>
+**Status:** not currently available on Google Play. The source code is the reference for how the app works today.
 
-<p align="center">
-A sample android app consuming Valorant API to display valorant agents, maps and weapons, it has been built with Architecture Components and MVVM pattern.
-</p>
+## From Views to Compose
 
-<p align="center">
-  <img src="https://github.com/marlonsantini/Valorant/blob/master/screenshots/GooglePlay.png" width="300"><br>
-  <a href="https://play.google.com/store/apps/details?id=fingerfire.com.valorant">ValoGuide</a>
-</p>
+The app was first built with Fragments and XML layouts, then moved to Jetpack Compose in August 2026. The [migration commit](https://github.com/marlonsantini/ValoGuide/commit/e2cc9ef98581e691d807950aa2a651a2a6bc2e41) replaced every Fragment and RecyclerView adapter with composables, and switched the ViewModels from `LiveData` to `StateFlow`. The repositories and the Retrofit service were not touched.
 
-## Tech stack & Open-source libraries
-- Minimum SDK level 26
-- [Kotlin](https://kotlinlang.org/)
-- [Coroutines](https://github.com/Kotlin/kotlinx.coroutines)
-- [Koin](https://insert-koin.io) for dependency injection.
-- [Firebase](https://firebase.google.com/) for Crashlytics and Analytics
-- [Admob](https://admob.google.com/)
-- [CircleIndicator](https://github.com/ongakuer/CircleIndicator) A lightweight indicator lists
-- [JetPack](https://developer.android.com/jetpack)
-  - LiveData - Notify domain layer data to views.
-  - Lifecycle - Dispose of observing data when lifecycle state changes.
-  - Fragment-ktx - A set of Kotlin extensions that helps with fragment lifecycle.
-  - [ViewBinding](https://developer.android.com/topic/libraries/view-binding) - Allows you to more easily write code that interacts with views
-  - ViewModel - UI related data holder, lifecycle aware.
-  - Navigator - Navigation refers to the interactions that allow users to navigate across, into, and back out from the different pieces of content within your app.
-- Architecture
-  - Multi-module design for the app.
-  - MVVM Architecture (View - DataBinding - ViewModel - Model)
-  - Repository pattern (NetworkBoundResource)
-  - Clean Architecture approach.
-- [Gradle KotlinDsl](https://docs.gradle.org/current/userguide/kotlin_dsl.html)
-- [Retrofit2 & OkHttp3](https://github.com/square/retrofit) - Construct the REST APIs.
-- [Moshi](https://github.com/square/moshi) - A Modern JSON library for Android and Java.
-- [Coil](https://coil-kt.github.io/coil/) - For Loading images from Urls.
+- **Screens:** Fragments with XML layouts and ViewBinding → composables in [`ui/screens`](app/src/main/java/fingerfire/com/valoguide/ui/screens).
+- **Lists:** RecyclerView adapters → `HorizontalPager`, `LazyColumn` and `LazyRow`.
+- **Navigation:** Navigation component with XML graphs → Navigation Compose with a bottom `NavigationBar` ([`MainActivity.kt`](app/src/main/java/fingerfire/com/valoguide/MainActivity.kt)).
+- **State:** `LiveData` → `StateFlow`, collected with `collectAsStateWithLifecycle()`.
+- **Kept:** MVVM, Koin, the repositories, Retrofit and Moshi.
+
+[COMPOSE_MIGRATION.md](COMPOSE_MIGRATION.md) lists what changed and what is left over from the Views stage.
+
+## How state works
+
+Each screen has one ViewModel that exposes a single immutable view state as a `StateFlow`. The screen collects it with `collectAsStateWithLifecycle()` and draws one of three cases: loading (no data yet), content, or an error message when the ViewModel has marked the request as failed.
+
+The agent filter shows the pattern end to end:
+
+1. The screen renders one chip per role. Tapping a chip calls `onRoleSelected(role)`.
+2. [`AgentViewModel`](app/src/main/java/fingerfire/com/valoguide/features/agents/ui/AgentViewModel.kt) stores the role in the state. Tap the selected role again to clear the filter.
+3. [`AgentViewState`](app/src/main/java/fingerfire/com/valoguide/features/agents/ui/viewstate/AgentViewState.kt) keeps the full list and the selected role, and derives `filteredAgents` from them. The original list remains unchanged. The visible agents are derived from the selected role, so clearing the filter requires no additional network request.
+
+The weapons screen follows the same idea for its search field: the full list stays in the state, and `filteredWeapons` is derived from the search text, so typing or clearing the search does not trigger a network request ([`WeaponViewModel`](app/src/main/java/fingerfire/com/valoguide/features/weapons/ui/WeaponViewModel.kt), [`WeaponViewState`](app/src/main/java/fingerfire/com/valoguide/features/weapons/ui/viewstate/WeaponViewState.kt)).
 
 ## Architecture
-ValoGuide is Multi-modular application with a meaningful separation for layers and features with the necessary grouping.
-With MVVM architecture with an additional Domain layer for each module by itself.
 
-Modules Design:
-- App
-  - Api
-  - Di
-  - Extensions
-  - Network
-  - Features
-      - Agents
-        - Data
-          - Repository
-          - Response
-        - Di
-        - Ui
-          - Adapter
-          - ViewState
-      - Maps
-        - Data
-          - Repository
-          - Response
-        - Di
-        - Ui
-          - Adapter
-          - ViewState
-      - Weapons
-        - Data
-          - Repository
-          - Response
-        - Di
-        - Ui
-          - Adapter
-          - ViewState
-    
-## Open API
-ValoGuide uses the [Valorant-api](https://dash.valorant-api.com/) for required data.
-Valorant-api provides an extensive API containing data of most in-game items, assets and more!
+A single `:app` module organised by feature. Each feature has a data layer (repository and API responses), a Koin module and its ViewModels. There is no separate domain layer: the ViewModels call the repositories directly.
 
-## In progress 🚧.
-- [ ] Write tests
-- [ ] Code cleanup
+The source code is in [`app/src/main/java/fingerfire/com/valoguide`](app/src/main/java/fingerfire/com/valoguide):
 
-# License
-```xml
-Designed and developed by .fingerfire - 2023 
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-   http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
 ```
+valoguide/
+├── api/
+├── network/
+├── di/
+├── extensions/
+├── features/
+│   ├── agents/
+│   │   ├── data/
+│   │   ├── di/
+│   │   └── ui/
+│   ├── maps/
+│   └── weapons/
+└── ui/
+    ├── screens/
+    ├── components/
+    └── theme/
+```
+
+- `api/`: `ValorantApi`, the Retrofit service for valorant-api.com.
+- `network/`: Retrofit and OkHttp setup.
+- `di/`: app-wide Koin modules.
+- `extensions/`: language selection, plus older View helpers.
+- `features/`: one package per feature (agents, maps, weapons), each with the same three parts:
+  - `data/`: the repository and the API response models;
+  - `di/`: the feature's Koin module;
+  - `ui/`: the ViewModels and their view states.
+- `ui/screens/`: the list and detail composables for each feature.
+- `ui/components/`: shared composables, such as loading, error and titles.
+- `ui/theme/`: Material 3 colours, typography and theme.
+
+The request path for a screen is: composable → ViewModel ([`viewModelScope`](app/src/main/java/fingerfire/com/valoguide/features/agents/ui/AgentViewModel.kt)) → repository ([`AgentsRepository`](app/src/main/java/fingerfire/com/valoguide/features/agents/data/repository/AgentsRepository.kt)) → [`ValorantApi`](app/src/main/java/fingerfire/com/valoguide/api/ValorantApi.kt). The repository adds the request language, which [`getAppLanguage()`](app/src/main/java/fingerfire/com/valoguide/extensions/LanguageLocaleExtensions.kt) maps from the device locale to one the API supports. Koin wires the graph in [`ValorantApplication`](app/src/main/java/fingerfire/com/valoguide/ValorantApplication.kt).
+
+## Stack
+
+| Area | Libraries |
+| --- | --- |
+| UI | Jetpack Compose (BOM 2023.10.01), Material 3, Navigation Compose |
+| State and async | AndroidX ViewModel, `StateFlow`, Kotlin coroutines |
+| Network | Retrofit, OkHttp, Moshi |
+| Dependency injection | Koin |
+| Images | Coil |
+| Other | Firebase Crashlytics and Analytics, Google Mobile Ads SDK |
+| Build | Gradle 8.13, Android Gradle Plugin 8.13, Kotlin 1.9.22, Java 17 |
+| Platform | minSdk 26, targetSdk 36 |
+
+## Running locally
+
+1. Use a recent Android Studio with JDK 17.
+2. Open the project and run the `app` configuration. The Valorant data API needs no key.
+
+The build applies the Google Services and Crashlytics plugins, which read `app/google-services.json`.
+
+## Tests
+
+The project has only the template tests created with the project (`ExampleUnitTest` and `ExampleInstrumentedTest`). There are no tests for the ViewModels, repositories or screens yet.
+
+## Legal
+
+ValoGuide isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
